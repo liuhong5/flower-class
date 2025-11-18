@@ -653,23 +653,54 @@ app.delete('/api/gardens/:id', authenticateToken, async (req, res) => {
 // 删除班级
 app.delete('/api/classes/:id', authenticateToken, async (req, res) => {
   if (req.user.role !== 'editor') {
+    console.log('删除班级失败：用户权限不足', { userId: req.user.id, username: req.user.username, role: req.user.role });
     return res.status(403).json({ error: '权限不足' });
   }
   
   const { id } = req.params;
+  console.log('尝试删除班级', { classId: id, username: req.user.username });
   
   try {
+    // 先检查是否存在相关数据
+    const { data: flowers, error: flowersError } = await supabase
+      .from('flowers')
+      .select('id')
+      .eq('class_id', id);
+    
+    if (flowersError) {
+      console.error('检查班级花朵失败:', flowersError);
+      return res.status(500).json({ error: '检查班级数据失败' });
+    }
+    
+    const { data: gardens, error: gardensError } = await supabase
+      .from('gardens')
+      .select('id')
+      .eq('class_id', id);
+    
+    if (gardensError) {
+      console.error('检查班级花田失败:', gardensError);
+      return res.status(500).json({ error: '检查班级数据失败' });
+    }
+    
+    console.log('班级相关数据统计', { flowersCount: flowers.length, gardensCount: gardens.length });
+    
+    // 执行删除操作
     const { error } = await supabase
       .from('classes')
       .delete()
       .eq('id', id);
     
-    if (error) throw error;
+    if (error) {
+      console.error('删除班级数据库错误:', error);
+      throw error;
+    }
     
+    console.log('班级删除成功', { classId: id });
     io.emit('classDeleted', { id });
     res.json({ success: true });
   } catch (error) {
-    res.status(500).json({ error: '删除班级失败' });
+    console.error('删除班级失败:', error.message || error);
+    res.status(500).json({ error: `删除班级失败: ${error.message || '未知错误'}` });
   }
 });
 

@@ -831,12 +831,30 @@ class GardenApp {
             });
 
             if (response.ok) {
+                // 获取新创建的花朵数据
+                const flower = await response.json();
+                
+                // 将新花朵添加到界面
+                if (this.currentView === 'flowers' && (this.currentClass === null || this.currentClass === classId)) {
+                    const flowersContainer = document.getElementById('flowersContainer');
+                    if (flowersContainer) {
+                        const card = this.createFlowerCard(flower);
+                        flowersContainer.appendChild(card);
+                    }
+                }
+                
+                // 关闭模态框
                 this.closeModal();
+                
+                // 显示成功提示
+                alert('花朵添加成功！');
             } else {
-                alert('添加花朵失败');
+                // 获取错误详情
+                const errorData = await response.json().catch(() => ({}));
+                alert('添加花朵失败: ' + (errorData.error || '未知错误'));
             }
         } catch (error) {
-            alert('添加花朵失败，请检查网络连接');
+            alert('添加花朵失败，请检查网络连接: ' + error.message);
         }
     }
 
